@@ -1,0 +1,2123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>MetroCity VRMIS — Part E: System Design Recommendation</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Carbon Page and Surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Carbon Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Carbon Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Carbon Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0043ce;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Semantic State Surfaces & Accessible Status Colors */
+      --positive: #198038;
+      --positive-container: #defbe6;
+      --on-positive-container: #0e4f21;
+      --warning: #8e6a00;
+      --warning-container: #fcf4d6;
+      --on-warning-container: #5c4300;
+      --error-container: #fff1f1;
+      --on-error-container: #750e13;
+
+      /* Data Series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Focus Ring */
+      --focus: #0f62fe;
+
+      /* Typography Families */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Narrative Type Scale */
+      --display-size: clamp(2.125rem, 1.4rem + 2.6vw, 3.25rem);
+      --headline-size: clamp(1.5rem, 1.15rem + 1.3vw, 2.125rem);
+      --subhead-size: clamp(1.125rem, 1.02rem + 0.45vw, 1.3125rem);
+      --body-size: clamp(1rem, 0.96rem + 0.18vw, 1.0625rem);
+      --label-size: 0.75rem;
+
+      /* Spacing Scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style Effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --state-bar-primary: 3px solid var(--primary);
+      --state-bar-positive: 3px solid var(--positive);
+      --state-bar-warning: 3px solid var(--warning);
+      --state-bar-error: 3px solid var(--error);
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base Reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus Accessibility */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography & Carbon Headline Split */
+    h1, h2, h3, h4, p, ul, ol { margin: 0; }
+
+    .mono-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .display-headline {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      letter-spacing: 0;
+      color: var(--on-surface);
+      max-width: 28ch;
+    }
+    .display-headline strong { font-weight: 600; }
+
+    .section-headline {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      color: var(--on-surface);
+      max-width: 44ch;
+    }
+    .section-headline strong { font-weight: 600; }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: 65ch;
+      color: var(--on-surface);
+    }
+    .prose + .prose { margin-top: var(--space-md); }
+
+    .helper-text {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+    }
+
+    /* Section Header & Hairline Separation */
+    .section-block {
+      display: grid;
+      gap: var(--space-xl);
+      padding-top: var(--space-lg);
+      border-top: var(--rule);
+    }
+    .section-header {
+      display: grid;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .subsection {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    /* Carbon Flat Gray Layers */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+    }
+    .layer-bordered {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-lg);
+    }
+
+    /* Masthead & Key Metric Strip */
+    .masthead {
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .masthead-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+    .standfirst {
+      font-size: var(--subhead-size);
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      line-height: 1.45;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .kpi-tile.is-primary {
+      border-bottom: var(--indicator);
+    }
+    .kpi-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 1.75rem;
+      line-height: 1.15;
+      color: var(--on-surface);
+    }
+
+    /* Jump Index Bar */
+    .jump-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-lg);
+      border-bottom: var(--rule);
+      padding-bottom: 0;
+    }
+    .jump-link {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      text-decoration: none;
+      padding: var(--space-sm) 0;
+      border-bottom: 2px solid transparent;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      transition: color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .jump-link:hover {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .jump-link.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Carbon Buttons */
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .btn-compact {
+      min-height: 40px;
+      padding: var(--space-xs) var(--space-lg) var(--space-xs) var(--space-md);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+      padding-right: var(--space-md);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-container);
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Carbon Tabs */
+    .tab-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+    }
+    .tab-btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .tab-btn[aria-selected="true"],
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Carbon Inputs */
+    .field {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+    .input-ctrl, .select-ctrl {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      background: var(--surface-container);
+      border: none;
+      border-bottom: var(--field-rule);
+      border-radius: 0;
+      height: 40px;
+      padding: 0 var(--space-md);
+      width: 100%;
+    }
+    .layer .input-ctrl, .layer .select-ctrl {
+      background: var(--background);
+    }
+    .select-ctrl {
+      padding-right: var(--space-xl);
+    }
+    .input-ctrl.is-error, .select-ctrl.is-error {
+      border-bottom: 2px solid var(--error);
+    }
+    .field-error {
+      font-size: 0.75rem;
+      color: var(--error);
+    }
+    .input-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    /* Tags & Status Badges (Only tags use --rounded-full) */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .tag-blue { background: var(--primary-container); color: var(--on-primary-container); }
+    .tag-green { background: var(--positive-container); color: var(--on-positive-container); }
+    .tag-amber { background: var(--warning-container); color: var(--on-warning-container); }
+    .tag-red { background: var(--error-container); color: var(--on-error-container); }
+    .tag-neutral { background: var(--surface-container-high); color: var(--on-surface); }
+
+    /* Notifications */
+    .notice {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-md);
+    }
+    .notice-info { border-left: var(--state-bar-primary); }
+    .notice-success { border-left: var(--state-bar-positive); }
+    .notice-warning { border-left: var(--state-bar-warning); }
+    .notice-error { border-left: var(--state-bar-error); }
+
+    /* Grids */
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .span-4 { grid-column: span 4; }
+    .span-5 { grid-column: span 5; }
+    .span-6 { grid-column: span 6; }
+    .span-7 { grid-column: span 7; }
+    .span-8 { grid-column: span 8; }
+    .span-12 { grid-column: span 12; }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    /* Container Query Support for Cards */
+    .card-wrapper { container-type: inline-size; }
+    .card-split {
+      display: grid;
+      gap: var(--space-md);
+    }
+    @container (min-width: 480px) {
+      .card-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    }
+
+    /* 5.1 Three-Tier Architecture Explorer */
+    .arch-shell {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .tier-stack {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .tier-box {
+      background: var(--background);
+      border: var(--rule);
+      border-left: 3px solid var(--outline-variant);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      transition: border-color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+    .tier-box.is-highlighted {
+      border-left: 3px solid var(--primary);
+      background: var(--primary-container);
+    }
+    .tier-connector {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding-left: var(--space-md);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+    }
+    .db-table-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      margin-top: var(--space-xs);
+    }
+    .db-pill {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      padding: 2px var(--space-sm);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+    }
+    .db-pill.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    /* 5.1 Atomic Lock Demo & Calculator */
+    .lock-channels {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+    .channel-box {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .calc-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: var(--space-xs) 0;
+      border-bottom: var(--rule);
+      font-size: 0.9375rem;
+    }
+    .calc-line.is-total {
+      border-bottom: 2px solid var(--on-surface);
+      font-weight: 600;
+      padding-top: var(--space-sm);
+    }
+    .calc-num {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 5.2 Customer Portal Prototype */
+    .portal-frame {
+      background: var(--background);
+      border: 1px solid var(--outline);
+      padding: var(--space-lg);
+      transition: max-width var(--dur-short) var(--ease-out);
+      width: 100%;
+    }
+    .portal-frame.is-mobile {
+      max-width: 390px;
+      border-width: 2px;
+    }
+    .stepper {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--rule);
+      margin-bottom: var(--space-md);
+    }
+    .step-chip {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      border: none;
+      cursor: pointer;
+      min-height: 36px;
+    }
+    .step-chip.is-current {
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 600;
+    }
+    .step-chip.is-done {
+      background: var(--positive-container);
+      color: var(--on-positive-container);
+    }
+
+    /* 5.2 45-Vehicle Fleet Grid */
+    .fleet-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: var(--space-xs);
+    }
+    .vehicle-tile {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-sm);
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      gap: 4px;
+      min-height: 68px;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .vehicle-tile:hover {
+      background: var(--surface-container-high);
+    }
+    .vehicle-tile.is-selected {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+    }
+    .vehicle-tile.status-available { border-left: 4px solid var(--positive); }
+    .vehicle-tile.status-rented { border-left: 4px solid var(--primary); }
+    .vehicle-tile.status-due { border-left: 4px solid var(--warning); }
+    .vehicle-tile.status-maint { border-left: 4px solid var(--error); }
+
+    .v-id {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .v-type {
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+    .v-status-text {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .status-available .v-status-text { color: var(--positive); }
+    .status-rented .v-status-text { color: var(--primary); }
+    .status-due .v-status-text { color: var(--warning); }
+    .status-maint .v-status-text { color: var(--error); }
+
+    /* Carbon Tables (RBAC & Fleet Reports) */
+    .table-wrap {
+      overflow-x: auto;
+      width: 100%;
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    table.carbon-table th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      color: var(--on-surface);
+      border-bottom: var(--rule);
+    }
+    table.carbon-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+    }
+    table.carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    table.carbon-table tbody tr.is-highlighted-row {
+      background: var(--primary-container);
+    }
+    .num-col {
+      text-align: right !important;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Simple Bar Chart for Manager View */
+    .bar-row {
+      display: grid;
+      grid-template-columns: 110px minmax(0, 1fr) 64px;
+      gap: var(--space-sm);
+      align-items: center;
+      padding: var(--space-xs) 0;
+    }
+    .bar-track {
+      height: 18px;
+      background: var(--surface-container-high);
+      position: relative;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--data-1);
+    }
+    .bar-fill.is-series-2 { background: var(--data-2); }
+    .bar-fill.is-series-3 { background: var(--data-3); }
+
+    /* Password Rule List */
+    .pw-rules {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: var(--space-xs);
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .pw-rule-item {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--background);
+      border: var(--rule);
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      color: var(--on-surface-variant);
+    }
+    .pw-rule-item.is-pass {
+      border-left: 3px solid var(--positive);
+      color: var(--on-positive-container);
+      background: var(--positive-container);
+    }
+
+    /* List items with Carbon hairline separation */
+    .spec-list {
+      display: grid;
+      gap: 0;
+    }
+    .spec-item {
+      padding: var(--space-md) 0;
+      border-top: var(--rule);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .spec-item:first-child { border-top: none; padding-top: 0; }
+
+    /* Collapsible details */
+    details.carbon-details {
+      background: var(--surface-container);
+      border-top: var(--rule);
+      padding: var(--space-md);
+    }
+    details.carbon-details summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--primary);
+      list-style-position: inside;
+      min-height: 32px;
+    }
+    details.carbon-details[open] summary {
+      margin-bottom: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 900px) {
+      .span-4, .span-5, .span-6, .span-7, .span-8 { grid-column: span 12; }
+      .lock-channels { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .layer, .layer-bordered { padding: var(--space-md); }
+      .btn { width: 100%; }
+      .jump-nav { gap: var(--space-md); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- MASTHEAD -->
+    <header class="masthead">
+      <div class="masthead-meta">
+        <span class="mono-label">BTM533 Systems Design Proposal · Part E</span>
+        <span class="tag tag-blue">MetroCity Vehicle Rentals · Kuching, Sarawak</span>
+      </div>
+      <h1 class="display-headline">System Design Recommendation for <strong>MetroCity VRMIS</strong></h1>
+      <p class="standfirst">
+        A three-tier cloud-hosted web architecture, dual role-based user interfaces, and five-layer security design tailored to a 45-vehicle fleet, 12 staff across 4 internal roles, and an immovable June peak tourist deadline.
+      </p>
+
+      <div class="kpi-grid">
+        <div class="kpi-tile is-primary">
+          <span class="mono-label">Allocated Project Budget</span>
+          <span class="kpi-value">RM 85,000</span>
+          <span class="helper-text">Covers development, 1st-yr cloud hosting &amp; 2-week training</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="mono-label">Managed Fleet &amp; Staffing</span>
+          <span class="kpi-value">45 / 12</span>
+          <span class="helper-text">Sedans, MPVs &amp; 4WDs across 1 Manager, 6 Counter, 3 Techs, 2 Finance</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="mono-label">Existing Office Hardware</span>
+          <span class="kpi-value">5 Desktops</span>
+          <span class="helper-text">Windows 11, basic printers &amp; fibre internet; zero on-premise servers</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="mono-label">Walk-In Check-Out Target</span>
+          <span class="kpi-value">&lt; 3 min</span>
+          <span class="helper-text">Addresses senior counter staff speed concern before June peak</span>
+        </div>
+      </div>
+
+      <nav class="jump-nav" aria-label="Section navigation">
+        <a href="#sec-5-1" class="jump-link is-active">5.1 Architecture &amp; Modules</a>
+        <a href="#sec-5-2" class="jump-link">5.2 Dual UI Considerations</a>
+        <a href="#sec-5-3" class="jump-link">5.3 Security Controls</a>
+        <a href="#sec-refs" class="jump-link">References</a>
+      </nav>
+    </header>
+
+    <!-- ================================================================
+         SECTION 5.1: PROPOSED SYSTEM FEATURES AND ARCHITECTURE
+         ================================================================ -->
+    <section id="sec-5-1" class="section-block">
+      <div class="section-header">
+        <span class="mono-label">Section 5.1 · System Architecture &amp; Core Capabilities</span>
+        <h2 class="section-headline">Three-tier cloud architecture eliminates on-premise servers within the <strong>RM 85,000 budget</strong></h2>
+        <p class="prose">
+          MetroCity operates out of a single office near Kuching International Airport with five Windows 11 desktops, standard printers, and high-speed fibre internet, but no in-house IT department or server room. A <strong>three-tier cloud-hosted web architecture</strong> delivered by a local software vendor satisfies these constraints while keeping ongoing maintenance within the RM 12,000 annual estimate.
+        </p>
+      </div>
+
+      <!-- Interactive 3-Tier Architecture Explorer -->
+      <div class="grid-12">
+        <div class="span-8 layer">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-sm); margin-bottom:var(--space-md);">
+            <div>
+              <span class="mono-label">Interactive Architecture Trace</span>
+              <h3 class="subhead">Step through a live system workflow across tiers</h3>
+            </div>
+          </div>
+
+          <div class="tab-strip" role="tablist" aria-label="Architecture workflow scenarios" style="margin-bottom:var(--space-md);">
+            <button type="button" class="tab-btn is-active" id="arch-btn-booking" onclick="selectArchFlow('booking')">1. Online Booking Lock</button>
+            <button type="button" class="tab-btn" id="arch-btn-checkout" onclick="selectArchFlow('checkout')">2. Counter Check-Out</button>
+            <button type="button" class="tab-btn" id="arch-btn-maint" onclick="selectArchFlow('maint')">3. Maintenance Trigger</button>
+            <button type="button" class="tab-btn" id="arch-btn-report" onclick="selectArchFlow('report')">4. Executive Analytics</button>
+          </div>
+
+          <div class="arch-shell">
+            <div class="tier-stack">
+              <div class="tier-box is-highlighted" id="tier-presentation">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+                  <span class="mono-label">Tier 1 · Presentation Tier</span>
+                  <span class="tag tag-blue">HTML5 / CSS3 / JavaScript</span>
+                </div>
+                <p class="helper-text" id="tier-1-desc">
+                  Responsive browser interface accessed on customers’ smartphones/laptops (Customer Portal) and the office’s five Windows 11 desktops (Staff Dashboard).
+                </p>
+              </div>
+
+              <div class="tier-connector">
+                <i data-lucide="arrow-down-up" width="16" height="16" aria-hidden="true"></i>
+                <span id="conn-1-2">TLS 1.3 HTTPS / JSON REST API</span>
+              </div>
+
+              <div class="tier-box is-highlighted" id="tier-application">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+                  <span class="mono-label">Tier 2 · Application Logic Tier</span>
+                  <span class="tag tag-blue">Cloud-Hosted Backend + Gateway API</span>
+                </div>
+                <p class="helper-text" id="tier-2-desc">
+                  Enforces business rules, atomic inventory locking, automated pricing/penalty calculations, maintenance mileage thresholds, and Payment Gateway API calls.
+                </p>
+              </div>
+
+              <div class="tier-connector">
+                <i data-lucide="arrow-down-up" width="16" height="16" aria-hidden="true"></i>
+                <span id="conn-2-3">Transactional SQL · Row-Level Locking</span>
+              </div>
+
+              <div class="tier-box is-highlighted" id="tier-data">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+                  <span class="mono-label">Tier 3 · Data Tier</span>
+                  <span class="tag tag-neutral">Cloud-Managed PostgreSQL / MySQL</span>
+                </div>
+                <p class="helper-text" id="tier-3-desc">
+                  Centralized relational database replacing dispersed Excel spreadsheets and paper logs across seven normalized tables:
+                </p>
+                <div class="db-table-pills" id="db-table-list">
+                  <span class="db-pill" data-tbl="Customers">Customers</span>
+                  <span class="db-pill is-active" data-tbl="Vehicles">Vehicles</span>
+                  <span class="db-pill is-active" data-tbl="Reservations">Reservations</span>
+                  <span class="db-pill" data-tbl="Rental_Agreements">Rental_Agreements</span>
+                  <span class="db-pill is-active" data-tbl="Payments">Payments</span>
+                  <span class="db-pill" data-tbl="Maintenance_Logs">Maintenance_Logs</span>
+                  <span class="db-pill" data-tbl="Staff_Users">Staff_Users</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="span-4 layer-bordered" style="display:grid; gap:var(--space-md);">
+          <span class="mono-label">Active Trace Output</span>
+          <h3 class="subhead" id="arch-trace-title">Online Booking &amp; Atomic Lock</h3>
+          <p class="prose" id="arch-trace-body">
+            When a tourist selects a vehicle on the Customer Portal, the Application Logic Tier initiates an atomic database transaction on the <strong>Vehicles</strong> and <strong>Reservations</strong> tables, immediately locking the vehicle dates across all channels before redirecting to the external Payment Gateway API and recording the transaction in <strong>Payments</strong>.
+          </p>
+          <div class="notice notice-info">
+            <i data-lucide="server" width="18" height="18" aria-hidden="true"></i>
+            <div>
+              <strong>Zero On-Premise Hardware</strong>
+              <p class="helper-text">Existing 5 Windows 11 desktops and office printers remain fully usable via browser-based access and one-click PDF printing.</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Key Functional Modules Interactive Lab -->
+      <div class="subsection">
+        <div>
+          <span class="mono-label">Key Functional Modules (1 &amp; 2) · Interactive Verification</span>
+          <h3 class="subhead">Atomic reservation locking and automated pricing eliminate manual calculation errors</h3>
+        </div>
+
+        <div class="grid-12">
+          <!-- Module 1: Atomic Locking Simulator -->
+          <div class="span-6 layer card-wrapper" style="display:grid; gap:var(--space-md);">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:var(--space-sm);">
+              <div>
+                <span class="mono-label">Module 01 · Real-Time Fleet &amp; Reservation Engine</span>
+                <h4 class="subhead">Atomic Double-Booking Prevention</h4>
+              </div>
+              <span class="tag tag-green" id="lock-vehicle-badge">4WD-07 · Available</span>
+            </div>
+            <p class="helper-text">
+              In the current Excel workflow, two staff or an online user can book the same vehicle simultaneously. Atomic database locking commits the first request and blocks conflicting reservations immediately.
+            </p>
+            <div class="lock-channels">
+              <div class="channel-box">
+                <span class="mono-label">Channel A · Customer Portal</span>
+                <strong>Tourist Booking (1–4 June)</strong>
+                <span class="helper-text" id="ch-a-status">Ready to submit reservation</span>
+              </div>
+              <div class="channel-box">
+                <span class="mono-label">Channel B · Airport Counter</span>
+                <strong>Walk-In Booking (2–5 June)</strong>
+                <span class="helper-text" id="ch-b-status">Ready to submit reservation</span>
+              </div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:var(--space-sm);">
+              <button type="button" class="btn btn-primary btn-compact" onclick="runAtomicLockDemo()">
+                <span>Simulate Concurrent Booking</span>
+                <i data-lucide="lock" width="16" height="16" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="btn btn-secondary btn-compact" onclick="resetAtomicLockDemo()">
+                <span>Reset Lock State</span>
+              </button>
+            </div>
+            <div class="notice notice-info" id="lock-result-notice" aria-live="polite">
+              <i data-lucide="info" width="18" height="18" aria-hidden="true"></i>
+              <p class="helper-text" id="lock-result-text">Click “Simulate Concurrent Booking” to test atomic row-level transaction locking during the June Gawai Dayak peak.</p>
+            </div>
+          </div>
+
+          <!-- Module 2: Automated Pricing, Deposit & Penalty Calculator -->
+          <div class="span-6 layer card-wrapper" style="display:grid; gap:var(--space-md);">
+            <div>
+              <span class="mono-label">Module 02 · Automated Pricing, Deposit &amp; Penalty Calculator</span>
+              <h4 class="subhead">Deterministic Fee &amp; Return Penalty Engine</h4>
+            </div>
+            <p class="helper-text">
+              Calculates rental charges by vehicle class, duration (short-term vs. long-term), security deposit rules, and automated late-return or damage penalties—preventing miscalculations. <em>(Rates below illustrate the proposed rule engine.)</em>
+            </p>
+            <div class="card-split">
+              <div class="field">
+                <label class="field-label" for="calc-class">Vehicle Class</label>
+                <select id="calc-class" class="select-ctrl" onchange="updatePricingCalc()">
+                  <option value="sedan">Sedan (RM 140/day · RM 300 deposit)</option>
+                  <option value="mpv">MPV (RM 220/day · RM 500 deposit)</option>
+                  <option value="4wd">4WD (RM 280/day · RM 700 deposit)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="calc-late">Late Return (hrs past grace period)</label>
+                <input type="number" id="calc-late" class="input-ctrl" min="0" max="24" value="0" oninput="updatePricingCalc()">
+              </div>
+            </div>
+
+            <div class="input-row">
+              <div class="field" style="flex:1 1 180px;">
+                <label class="field-label" for="calc-days-slider">Rental Duration (Days)</label>
+                <input type="range" id="calc-days-slider" min="1" max="30" value="4" oninput="syncDaysFromSlider(this.value)" style="width:100%; accent-color:var(--primary); height:40px;">
+              </div>
+              <div class="field" style="width:100px;">
+                <label class="field-label" for="calc-days-num">Days</label>
+                <input type="number" id="calc-days-num" class="input-ctrl" min="1" max="30" value="4" oninput="syncDaysFromNumber(this.value)">
+              </div>
+              <div class="field" style="flex:1 1 150px;">
+                <label class="field-label" for="calc-damage">Check-In Inspection</label>
+                <select id="calc-damage" class="select-ctrl" onchange="updatePricingCalc()">
+                  <option value="0">Clean Return (RM 0)</option>
+                  <option value="150">Minor Bumper/Scratch (RM 150)</option>
+                  <option value="450">Panel/Glass Repair (RM 450)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="layer" style="padding:var(--space-md);">
+              <div class="calc-line">
+                <span>Base Rental (<span id="out-rate-desc">4 days × RM 140</span>)</span>
+                <span class="calc-num" id="out-base">RM 560.00</span>
+              </div>
+              <div class="calc-line">
+                <span>Long-Term Discount (10% for 7+ days)</span>
+                <span class="calc-num" id="out-discount">− RM 0.00</span>
+              </div>
+              <div class="calc-line">
+                <span>Refundable Security Deposit</span>
+                <span class="calc-num" id="out-deposit">RM 300.00</span>
+              </div>
+              <div class="calc-line">
+                <span>Automated Late &amp; Damage Penalties</span>
+                <span class="calc-num" id="out-penalty">RM 0.00</span>
+              </div>
+              <div class="calc-line is-total">
+                <span>Total Settlement Due</span>
+                <span class="calc-num" id="out-total">RM 860.00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modules 3, 4 & 5 -->
+      <div class="subsection">
+        <div>
+          <span class="mono-label">Key Functional Modules (3, 4 &amp; 5)</span>
+          <h3 class="subhead">Standardised paperwork, proactive servicing, and instant executive reporting</h3>
+        </div>
+        <div class="card-grid">
+          <article class="layer" style="display:grid; gap:var(--space-sm); align-content:start;">
+            <span class="mono-label">Module 03</span>
+            <h4 class="subhead">Digital Check-Out / Check-In &amp; Agreement Generator</h4>
+            <p class="helper-text">
+              Auto-populates verified customer and vehicle data into a standardised PDF rental agreement ready for one-click printing on MetroCity’s existing office printers. Captures digital start/end odometer readings and condition checklists at check-in.
+            </p>
+            <details class="carbon-details">
+              <summary>Preview standardised agreement fields</summary>
+              <p class="helper-text">
+                <strong>Agreement #RA-2026-0412:</strong> Pre-filled Customer IC/Passport &amp; Licence Expiry · Vehicle Plate &amp; Class · Start Odometer (42,180 km) &amp; Fuel (Full) · Automated Deposit (RM 500) · Terms &amp; Signature Block.
+              </p>
+            </details>
+          </article>
+
+          <article class="layer" style="display:grid; gap:var(--space-sm); align-content:start;">
+            <span class="mono-label">Module 04</span>
+            <h4 class="subhead">Proactive Fleet Maintenance &amp; Alert Module</h4>
+            <p class="helper-text">
+              Evaluates every check-in odometer reading against service intervals (every 5,000 km or 10,000 km) and inspection damage flags. Automatically dispatches dashboard and e-mail alerts to Maintenance Staff and toggles status between <em>Available</em> and <em>Unavailable (Under Maintenance)</em>.
+            </p>
+          </article>
+
+          <article class="layer" style="display:grid; gap:var(--space-sm); align-content:start;">
+            <span class="mono-label">Module 05</span>
+            <h4 class="subhead">Executive Analytics &amp; Reporting Module</h4>
+            <p class="helper-text">
+              Replaces manual end-of-month spreadsheet consolidation with real-time Branch Manager KPI cards (fleet utilisation %, active rentals, overdue alerts) and exportable PDF/Excel reports on revenue collection and maintenance costs.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 5.2: USER INTERFACE (UI) CONSIDERATIONS
+         ================================================================ -->
+    <section id="sec-5-2" class="section-block">
+      <div class="section-header">
+        <span class="mono-label">Section 5.2 · Dual Role-Based Interfaces</span>
+        <h2 class="section-headline">Dual UIs balance <strong>tourist self-service</strong> with <strong>sub-3-minute counter speed</strong></h2>
+        <p class="prose">
+          Following human–computer interaction design principles from Valacich and George (2020, Chapters 10 and 11), VRMIS usability is evaluated on speed, accuracy, and satisfaction. A core rule governs both interfaces: data already stored in the database or computable by the system must never be re-entered by users.
+        </p>
+      </div>
+
+      <!-- 5.2A: Public Customer Portal UI -->
+      <div class="subsection">
+        <div class="grid-12">
+          <div class="span-4" style="display:grid; gap:var(--space-md);">
+            <span class="mono-label">Interface A · Public Customer Portal</span>
+            <h3 class="subhead">Guided booking for tourists &amp; travellers</h3>
+            <div class="spec-list">
+              <div class="spec-item">
+                <span class="mono-label">01 · Simplicity &amp; Guided Flow</span>
+                <p class="helper-text">Uncluttered search bar paired with a cookie-crumb progress stepper (Search &gt; Select Vehicle &gt; Driver Details &gt; Payment &gt; Confirmation) keeps first-time users oriented.</p>
+              </div>
+              <div class="spec-item">
+                <span class="mono-label">02 · Mobile-First &amp; Lightweight</span>
+                <p class="helper-text">Tourists frequently book via smartphones over cellular networks; lightweight vehicle cards and responsive single-column layouts load rapidly without horizontal scrolling.</p>
+              </div>
+              <div class="spec-item">
+                <span class="mono-label">03 · Clear Validation &amp; Feedback</span>
+                <p class="helper-text">Mandatory fields (driving licence number, passport/IC) are clearly marked with format examples, followed by immediate confirmation banners and e-mail receipts.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="span-8 layer" style="display:grid; gap:var(--space-md);">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+              <span class="mono-label">Interactive Customer Portal Wireframe</span>
+              <div style="display:flex; gap:var(--space-xs);">
+                <button type="button" class="btn btn-compact btn-primary" id="vp-desktop-btn" onclick="setPortalViewport('desktop')">Desktop View</button>
+                <button type="button" class="btn btn-compact btn-secondary" id="vp-mobile-btn" onclick="setPortalViewport('mobile')">Smartphone View</button>
+              </div>
+            </div>
+
+            <div class="portal-frame" id="portal-frame">
+              <div class="stepper" role="navigation" aria-label="Booking progress">
+                <button type="button" class="step-chip is-current" id="pstep-1" onclick="goPortalStep(1)">1. Search</button>
+                <button type="button" class="step-chip" id="pstep-2" onclick="goPortalStep(2)">2. Select Vehicle</button>
+                <button type="button" class="step-chip" id="pstep-3" onclick="goPortalStep(3)">3. Driver Details</button>
+                <button type="button" class="step-chip" id="pstep-4" onclick="goPortalStep(4)">4. Payment</button>
+                <button type="button" class="step-chip" id="pstep-5" onclick="goPortalStep(5)">5. Confirmation</button>
+              </div>
+
+              <!-- Step 1: Search -->
+              <div id="portal-panel-1" style="display:grid; gap:var(--space-md);">
+                <h4 class="subhead">Find an available vehicle in Kuching</h4>
+                <div class="card-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+                  <div class="field">
+                    <label class="field-label" for="p-pickup">Pick-Up Date</label>
+                    <input type="date" id="p-pickup" class="input-ctrl" value="2026-06-01">
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="p-return">Return Date</label>
+                    <input type="date" id="p-return" class="input-ctrl" value="2026-06-04">
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="p-cat">Vehicle Type</label>
+                    <select id="p-cat" class="select-ctrl">
+                      <option value="All">All Categories (45 Fleet)</option>
+                      <option value="Sedan">Sedan</option>
+                      <option value="MPV">MPV</option>
+                      <option value="4WD">4WD</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <button type="button" class="btn btn-primary btn-compact" onclick="goPortalStep(2)">Search Real-Time Fleet</button>
+                </div>
+              </div>
+
+              <!-- Step 2: Select Vehicle -->
+              <div id="portal-panel-2" style="display:none; gap:var(--space-md);">
+                <h4 class="subhead">Available Vehicles (1–4 June 2026)</h4>
+                <div class="card-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+                  <div class="layer" style="padding:var(--space-md); display:grid; gap:var(--space-xs);">
+                    <span class="tag tag-green">Available · Sedan</span>
+                    <strong>Compact City Sedan</strong>
+                    <span class="calc-num">RM 140 / day</span>
+                    <button type="button" class="btn btn-secondary btn-compact" onclick="selectPortalCar('Compact City Sedan', 420)">Select Sedan</button>
+                  </div>
+                  <div class="layer" style="padding:var(--space-md); display:grid; gap:var(--space-xs);">
+                    <span class="tag tag-green">Available · MPV</span>
+                    <strong>7-Seater Family MPV</strong>
+                    <span class="calc-num">RM 220 / day</span>
+                    <button type="button" class="btn btn-secondary btn-compact" onclick="selectPortalCar('7-Seater Family MPV', 660)">Select MPV</button>
+                  </div>
+                  <div class="layer" style="padding:var(--space-md); display:grid; gap:var(--space-xs);">
+                    <span class="tag tag-green">Available · 4WD</span>
+                    <strong>Sarawak 4WD Utility</strong>
+                    <span class="calc-num">RM 280 / day</span>
+                    <button type="button" class="btn btn-primary btn-compact" onclick="selectPortalCar('Sarawak 4WD Utility', 840)">Select 4WD</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Step 3: Driver Details -->
+              <div id="portal-panel-3" style="display:none; gap:var(--space-md);">
+                <h4 class="subhead">Driver Identity &amp; Licence Validation</h4>
+                <p class="helper-text" id="portal-selected-summary">Selected: Sarawak 4WD Utility · 3 days (RM 840)</p>
+                <div class="card-grid" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+                  <div class="field">
+                    <label class="field-label" for="p-ic">MyKad / Passport No. (Required)</label>
+                    <input type="text" id="p-ic" class="input-ctrl" value="940512-13-5421">
+                    <span class="helper-text">Format: YYMMDD-PB-XXXX or Passport ID</span>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="p-lic">Driving Licence No. (Required)</label>
+                    <input type="text" id="p-lic" class="input-ctrl" value="D-8841209">
+                    <span class="helper-text">Verified by counter staff prior to pickup</span>
+                  </div>
+                </div>
+                <div id="portal-val-msg" class="field-error" style="display:none;"></div>
+                <div style="display:flex; gap:var(--space-sm); flex-wrap:wrap;">
+                  <button type="button" class="btn btn-secondary btn-compact" onclick="goPortalStep(2)">Back</button>
+                  <button type="button" class="btn btn-primary btn-compact" onclick="validateDriverStep()">Continue to Hosted Payment</button>
+                </div>
+              </div>
+
+              <!-- Step 4: Payment -->
+              <div id="portal-panel-4" style="display:none; gap:var(--space-md);">
+                <h4 class="subhead">PCI DSS Hosted Payment Gateway Redirect</h4>
+                <div class="notice notice-info">
+                  <i data-lucide="shield-check" width="18" height="18" aria-hidden="true"></i>
+                  <p class="helper-text">Card numbers and CVV codes are processed exclusively on the external Payment Gateway (e.g., iPay88 / Billplz / Stripe Malaysia). MetroCity VRMIS receives only a tokenised confirmation.</p>
+                </div>
+                <div style="display:flex; gap:var(--space-sm); flex-wrap:wrap;">
+                  <button type="button" class="btn btn-secondary btn-compact" onclick="goPortalStep(3)">Back</button>
+                  <button type="button" class="btn btn-primary btn-compact" onclick="goPortalStep(5)">Authorize Online Payment</button>
+                </div>
+              </div>
+
+              <!-- Step 5: Confirmation -->
+              <div id="portal-panel-5" style="display:none; gap:var(--space-md);">
+                <div class="notice notice-success">
+                  <i data-lucide="check-circle-2" width="20" height="20" aria-hidden="true"></i>
+                  <div>
+                    <strong>Booking Confirmed · Ref #MC-2026-8814</strong>
+                    <p class="helper-text">An automated e-receipt and QR check-in pass have been sent to your e-mail. Vehicle availability is locked across all channels.</p>
+                  </div>
+                </div>
+                <div>
+                  <button type="button" class="btn btn-secondary btn-compact" onclick="goPortalStep(1)">Start Another Search</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5.2B: Internal Staff Dashboard UI -->
+      <div class="subsection">
+        <div>
+          <span class="mono-label">Interface B · Internal Staff Dashboard</span>
+          <h3 class="subhead">Task-specific role views and an accessible 45-vehicle visual fleet grid</h3>
+          <p class="prose">
+            To overcome the concern of two senior Rental Counter Staff that software could slow down walk-in bookings, the counter view prioritises logical Tab-key navigation, instant returning-customer auto-complete, smart date/time defaults, and a single-screen workflow. All 45 vehicles display colour-coded badges paired with explicit text labels for colour-blind accessibility.
+          </p>
+        </div>
+
+        <div class="layer" style="display:grid; gap:var(--space-lg);">
+          <!-- Role View Switcher -->
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-md);">
+            <div class="tab-strip" role="tablist" aria-label="Staff dashboard role views">
+              <button type="button" class="tab-btn is-active" id="role-tab-counter" onclick="switchStaffRole('counter')">Rental Counter Staff (Walk-In &amp; 45-Fleet Grid)</button>
+              <button type="button" class="tab-btn" id="role-tab-maint" onclick="switchStaffRole('maint')">Maintenance Staff (Tablet Service Queue)</button>
+              <button type="button" class="tab-btn" id="role-tab-manager" onclick="switchStaffRole('manager')">Branch Manager (Executive KPIs)</button>
+            </div>
+          </div>
+
+          <!-- ROLE VIEW 1: RENTAL COUNTER STAFF -->
+          <div id="staff-view-counter" style="display:grid; gap:var(--space-lg);">
+            <!-- Senior Staff Speed Workflow Bar -->
+            <div class="layer-bordered" style="display:grid; gap:var(--space-md);">
+              <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+                <div>
+                  <span class="mono-label">Walk-In Speed Accelerator · Keyboard-First Single Screen</span>
+                  <h4 class="subhead">Auto-complete returning customer lookup (Target: &lt; 3 minutes)</h4>
+                </div>
+                <span class="tag tag-blue" id="walkin-timer-badge">Elapsed: Ready</span>
+              </div>
+              <div class="card-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-items:end;">
+                <div class="field">
+                  <label class="field-label" for="walkin-search">Returning Customer Lookup (IC / Name)</label>
+                  <input type="text" id="walkin-search" class="input-ctrl" value="" placeholder="Click Quick-Fill to test">
+                </div>
+                <div class="field">
+                  <label class="field-label" for="walkin-lic">Verified Licence &amp; Expiry</label>
+                  <input type="text" id="walkin-lic" class="input-ctrl" readonly value="">
+                </div>
+                <div class="field">
+                  <label class="field-label" for="walkin-default-dt">Default Check-Out Timestamp</label>
+                  <input type="text" id="walkin-default-dt" class="input-ctrl" readonly value="2026-12-18 14:30 (Auto)">
+                </div>
+                <div>
+                  <button type="button" class="btn btn-primary btn-compact" onclick="quickFillWalkin()">Auto-Fill Returning Customer</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 45-Vehicle Fleet Grid & Inspector -->
+            <div class="grid-12">
+              <div class="span-8" style="display:grid; gap:var(--space-md);">
+                <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+                  <span class="mono-label">45-Vehicle Visual Fleet Grid (Illustrative Status Mix · Colour + Text Labels)</span>
+                  <div style="display:flex; flex-wrap:wrap; gap:var(--space-xs);">
+                    <button type="button" class="btn btn-compact btn-primary" id="flt-all" onclick="filterFleet('all')">All (45)</button>
+                    <button type="button" class="btn btn-compact btn-secondary" id="flt-available" onclick="filterFleet('available')">Available</button>
+                    <button type="button" class="btn btn-compact btn-secondary" id="flt-rented" onclick="filterFleet('rented')">Rented</button>
+                    <button type="button" class="btn btn-compact btn-secondary" id="flt-due" onclick="filterFleet('due')">Due Today</button>
+                    <button type="button" class="btn btn-compact btn-secondary" id="flt-maint" onclick="filterFleet('maint')">Overdue / Maint.</button>
+                  </div>
+                </div>
+                <div class="fleet-grid" id="fleet-grid" role="list" aria-label="45-vehicle fleet status grid"></div>
+              </div>
+
+              <div class="span-4 layer-bordered" style="display:grid; gap:var(--space-md);">
+                <span class="mono-label">Selected Vehicle Record</span>
+                <h4 class="subhead" id="inspector-title">V01 · Sedan</h4>
+                <div style="display:flex; gap:var(--space-xs); align-items:center;">
+                  <span class="tag tag-green" id="inspector-badge">Available</span>
+                  <span class="mono-label" id="inspector-odo" style="display:inline;">41,200 km</span>
+                </div>
+                <p class="helper-text" id="inspector-note">Ready for walk-in or portal check-out. Next routine service due at 45,000 km.</p>
+                <div style="display:grid; gap:var(--space-xs);">
+                  <button type="button" class="btn btn-primary btn-compact" onclick="cycleSelectedVehicleStatus()">Toggle Fleet Status</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ROLE VIEW 2: MAINTENANCE STAFF -->
+          <div id="staff-view-maint" style="display:none; gap:var(--space-md);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm);">
+              <div>
+                <span class="mono-label">Tablet-Friendly Service Queue · 3 Maintenance Technicians</span>
+                <h4 class="subhead">Vehicles triggered by 5,000 km / 10,000 km thresholds or return inspection damage</h4>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="carbon-table">
+                <thead>
+                  <tr>
+                    <th>Vehicle</th>
+                    <th>Trigger Reason</th>
+                    <th class="num-col">Odometer (km)</th>
+                    <th>Current Status</th>
+                    <th>Technician Action</th>
+                  </tr>
+                </thead>
+                <tbody id="maint-queue-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- ROLE VIEW 3: BRANCH MANAGER -->
+          <div id="staff-view-manager" style="display:none; gap:var(--space-lg);">
+            <div class="kpi-grid">
+              <div class="kpi-tile is-primary" style="background:var(--background);">
+                <span class="mono-label">Live Fleet Utilisation</span>
+                <span class="kpi-value" id="mgr-util-pct">44%</span>
+                <span class="helper-text" id="mgr-util-sub">Rented + Due Today of 45 vehicles</span>
+              </div>
+              <div class="kpi-tile" style="background:var(--background);">
+                <span class="mono-label">Active / Due Today</span>
+                <span class="kpi-value" id="mgr-active-cnt">20</span>
+                <span class="helper-text">Real-time synchronized from counter</span>
+              </div>
+              <div class="kpi-tile" style="background:var(--background);">
+                <span class="mono-label">Overdue / Maintenance</span>
+                <span class="kpi-value" id="mgr-maint-cnt">5</span>
+                <span class="helper-text">Locked out of booking pool</span>
+              </div>
+            </div>
+
+            <div class="layer-bordered" style="display:grid; gap:var(--space-md);">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm);">
+                <div>
+                  <span class="mono-label">Fleet Status Distribution Across 45 Vehicles</span>
+                  <h4 class="subhead">Live breakdown by operational state</h4>
+                </div>
+                <button type="button" class="btn btn-secondary btn-compact" onclick="simulateReportExport()">Export PDF / Excel Summary</button>
+              </div>
+              <div id="mgr-bars" style="display:grid; gap:var(--space-xs);"></div>
+              <div id="mgr-export-msg" class="notice notice-success" style="display:none;">
+                <i data-lucide="file-spreadsheet" width="18" height="18" aria-hidden="true"></i>
+                <p class="helper-text">Monthly operational and revenue summary packaged for PDF/Excel download without manual spreadsheet consolidation.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 5.3: SECURITY CONTROLS
+         ================================================================ -->
+    <section id="sec-5-3" class="section-block">
+      <div class="section-header">
+        <span class="mono-label">Section 5.3 · Five-Layer Security Architecture</span>
+        <h2 class="section-headline">Five defence-in-depth layers protect <strong>customer identity records</strong> and <strong>online payments</strong></h2>
+        <p class="prose">
+          Because the VRMIS handles sensitive identity records (MyKad, passports, driving licences) and online payments over the public internet, five mandatory security controls work together to prevent unauthorised access, data leakage, and operational downtime.
+        </p>
+      </div>
+
+      <!-- Layer 1: Username & Password Authentication + Interactive Tester -->
+      <div class="grid-12">
+        <div class="span-6 layer" style="display:grid; gap:var(--space-md);">
+          <div>
+            <span class="mono-label">Control 01 · Authentication &amp; Brute-Force Lockout</span>
+            <h3 class="subhead">Strong password policy, salted hashing &amp; 5-attempt lockout</h3>
+          </div>
+          <p class="helper-text">
+            Every customer and staff member authenticates via a unique username/e-mail and a strong password (minimum 10 characters combining uppercase, lowercase, numbers, and symbols). Credentials are stored using salted cryptographic hashing (<strong>bcrypt</strong> or <strong>Argon2</strong>), with automatic account lockout after <strong>five consecutive failed attempts</strong>.
+          </p>
+          <div class="field">
+            <label class="field-label" for="pw-tester">Test Password Policy Compliance</label>
+            <input type="text" id="pw-tester" class="input-ctrl" value="Kuching#2026" oninput="evaluatePassword(this.value)">
+          </div>
+          <ul class="pw-rules" aria-label="Password policy checklist">
+            <li class="pw-rule-item is-pass" id="pwr-len">≥ 10 characters</li>
+            <li class="pw-rule-item is-pass" id="pwr-upper">Uppercase (A–Z)</li>
+            <li class="pw-rule-item is-pass" id="pwr-lower">Lowercase (a–z)</li>
+            <li class="pw-rule-item is-pass" id="pwr-num">Number (0–9)</li>
+            <li class="pw-rule-item is-pass" id="pwr-sym">Symbol (!@#$…)</li>
+          </ul>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-sm); padding-top:var(--space-sm); border-top:var(--rule);">
+            <button type="button" class="btn btn-secondary btn-compact" id="btn-fail-login" onclick="simulateFailedLogin()">Simulate Failed Login (<span id="fail-count">0</span>/5)</button>
+            <button type="button" class="btn btn-ghost btn-compact" onclick="resetFailedLogin()">Reset Attempts</button>
+          </div>
+          <div class="notice notice-info" id="lockout-notice" aria-live="polite">
+            <i data-lucide="key-round" width="18" height="18" aria-hidden="true"></i>
+            <p class="helper-text" id="lockout-text">Account active. Salted Argon2/bcrypt verification permits login.</p>
+          </div>
+        </div>
+
+        <!-- Layer 2: Role-Based Access Control (RBAC) -->
+        <div class="span-6 layer" style="display:grid; gap:var(--space-md);">
+          <div>
+            <span class="mono-label">Control 02 · Role-Based Access Control (RBAC)</span>
+            <h3 class="subhead">Strict privilege segregation across all five roles</h3>
+          </div>
+          <p class="helper-text">
+            Select a role below to inspect its exact module permissions and explicit restrictions—ensuring operational speed without exposing pricing rules, financial logs, or other customers’ records.
+          </p>
+          <div class="field">
+            <label class="field-label" for="rbac-role-select">Highlight Organisational Role</label>
+            <select id="rbac-role-select" class="select-ctrl" onchange="highlightRbacRole(this.value)">
+              <option value="all">Compare All 5 Organisational Roles</option>
+              <option value="Customer">Customer (Portal User)</option>
+              <option value="Rental Staff">Rental Staff (6 Counter Staff)</option>
+              <option value="Maintenance Staff">Maintenance Staff (3 Technicians)</option>
+              <option value="Branch Manager">Branch Manager (1 Manager)</option>
+              <option value="Finance & Admin">Finance &amp; Admin Clerks (2 Clerks)</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table class="carbon-table" id="rbac-table">
+              <thead>
+                <tr>
+                  <th>Role</th>
+                  <th>Permitted Scope</th>
+                  <th>Explicit Restriction</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-role="Customer">
+                  <td><strong>Customer</strong></td>
+                  <td>View/modify own profile &amp; bookings; pay online</td>
+                  <td>No access to other customers or fleet pool internals</td>
+                </tr>
+                <tr data-role="Rental Staff">
+                  <td><strong>Rental Staff</strong></td>
+                  <td>Manage bookings, verify licences, check-out/in, cash receipts</td>
+                  <td>Cannot alter pricing rules or delete historical financial logs</td>
+                </tr>
+                <tr data-role="Maintenance Staff">
+                  <td><strong>Maintenance Staff</strong></td>
+                  <td>Access vehicle servicing logs &amp; maintenance statuses</td>
+                  <td>No access to customer PII, payments, or pricing</td>
+                </tr>
+                <tr data-role="Branch Manager">
+                  <td><strong>Branch Manager</strong></td>
+                  <td>Full read access to executive reports &amp; admin config</td>
+                  <td>Financial audit trail remains append-only</td>
+                </tr>
+                <tr data-role="Finance & Admin">
+                  <td><strong>Finance &amp; Admin</strong></td>
+                  <td>Read-only access to payments, deposits &amp; financial records</td>
+                  <td>Read-only for reconciliation; cannot alter bookings or fleet</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Layers 3, 4 & 5 -->
+      <div class="card-grid">
+        <article class="layer" style="border-top: var(--state-bar-primary); display:grid; gap:var(--space-sm); align-content:start;">
+          <span class="mono-label">Control 03 · Data Encryption &amp; PDPA</span>
+          <h3 class="subhead">TLS 1.3 in transit &amp; AES-256 at rest</h3>
+          <p class="helper-text">
+            All web traffic is encrypted using <strong>TLS 1.3 (HTTPS)</strong>. Sensitive identity numbers (MyKad, passports) and driving licence images are encrypted at rest with <strong>AES-256</strong>, supporting compliance with Malaysia’s Personal Data Protection Act 2010 and the Personal Data Protection (Amendment) Act 2024, including mandatory data breach notification duties.
+          </p>
+        </article>
+
+        <article class="layer" style="border-top: var(--state-bar-positive); display:grid; gap:var(--space-sm); align-content:start;">
+          <span class="mono-label">Control 04 · Payment Security (PCI DSS)</span>
+          <h3 class="subhead">Zero card or CVV storage on MetroCity servers</h3>
+          <p class="helper-text">
+            MetroCity’s application never stores credit/debit card numbers or CVV codes. All online payments route through the hosted checkout or tokenisation mechanism of a <strong>PCI DSS</strong> compliant payment gateway (PCI Security Standards Council, 2024).
+          </p>
+        </article>
+
+        <article class="layer" style="border-top: var(--state-bar-primary); display:grid; gap:var(--space-sm); align-content:start;">
+          <span class="mono-label">Control 05 · Cloud Backups &amp; DR</span>
+          <h3 class="subhead">Daily incremental &amp; weekly snapshots (&lt; 4h RTO)</h3>
+          <p class="helper-text">
+            Automated <strong>daily incremental backups</strong> and <strong>weekly full database snapshots</strong> are replicated to a geographically redundant data centre, enabling point-in-time recovery with a Recovery Time Objective (RTO) under <strong>four hours</strong>.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         REFERENCES & SOURCE ATTRIBUTION
+         ================================================================ -->
+    <footer id="sec-refs" class="section-block">
+      <div class="section-header">
+        <span class="mono-label">References &amp; Grounding</span>
+        <h2 class="section-headline">Standards and academic <strong>references</strong></h2>
+      </div>
+      <div class="spec-list" style="max-width:75ch;">
+        <div class="spec-item">
+          <p class="helper-text">PCI Security Standards Council. (2024). <em>Payment card industry data security standard</em> (Version 4.0.1).</p>
+        </div>
+        <div class="spec-item">
+          <p class="helper-text">Personal Data Protection Act 2010 (Act 709) (Malaysia).</p>
+        </div>
+        <div class="spec-item">
+          <p class="helper-text">Personal Data Protection (Amendment) Act 2024 (Act A1727) (Malaysia).</p>
+        </div>
+        <div class="spec-item">
+          <p class="helper-text">Valacich, J. S., &amp; George, J. F. (2020). <em>Modern systems analysis and design</em> (9th ed., Global ed.). Pearson Education.</p>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    /* =====================================================================
+       DATA DEFINITIONS (Backtick literals throughout)
+       ===================================================================== */
+    var archFlows = {
+      booking: {
+        title: `Online Booking & Atomic Lock`,
+        body: `When a tourist selects a vehicle on the Customer Portal, the Application Logic Tier initiates an atomic database transaction on the <strong>Vehicles</strong> and <strong>Reservations</strong> tables, immediately locking the vehicle dates across all channels before redirecting to the external Payment Gateway API and recording the transaction in <strong>Payments</strong>.`,
+        t1: `Customer Portal (responsive mobile/desktop browser) submits date range and vehicle category selection.`,
+        t2: `Application Logic Tier acquires row-level inventory lock, computes rate & deposit, and invokes Payment Gateway API.`,
+        t3: `Centralized relational database commits reservation lock and tokenised payment confirmation.`,
+        c12: `TLS 1.3 HTTPS · Guided Booking REST API`,
+        c23: `Atomic SQL Transaction · Row-Level Locking`,
+        tables: [`Customers`, `Vehicles`, `Reservations`, `Payments`]
+      },
+      checkout: {
+        title: `Counter Walk-In Check-Out & Agreement`,
+        body: `Counter Staff look up a returning profile from <strong>Customers</strong>, verify driving licence validity, log start odometer and fuel, and update <strong>Vehicles</strong> to Rented while generating a printable PDF in <strong>Rental_Agreements</strong>.`,
+        t1: `Staff Dashboard on Windows 11 desktops auto-fills returning profile and prints standardised PDF agreement.`,
+        t2: `Application Logic Tier validates mandatory licence verification, sets check-out defaults, and logs cash/QR/card payment.`,
+        t3: `Updates vehicle availability immediately across both counter and customer portal channels.`,
+        c12: `TLS 1.3 HTTPS · Keyboard-First Counter API`,
+        c23: `ACID Commit · Agreement & Payment Write`,
+        tables: [`Customers`, `Vehicles`, `Reservations`, `Rental_Agreements`, `Payments`, `Staff_Users`]
+      },
+      maint: {
+        title: `Proactive Maintenance Threshold Trigger`,
+        body: `Upon vehicle check-in, the Application Logic Tier checks the newly entered odometer reading against service intervals (5,000 km / 10,000 km) and inspection flags. Threshold breaches alert Maintenance Staff and toggle <strong>Vehicles</strong> to Unavailable (Under Maintenance) while logging work in <strong>Maintenance_Logs</strong>.`,
+        t1: `Rental Staff submits check-in odometer/condition; Maintenance Staff views tablet-friendly service queue.`,
+        t2: `Automated threshold rule engine detects due service or return damage and dispatches dashboard/e-mail alert.`,
+        t3: `Locks vehicle out of booking pool until Maintenance Technician records repair details and restores Available status.`,
+        c12: `TLS 1.3 HTTPS · Dashboard Alert Push`,
+        c23: `Automated Status Toggle & Log Insert`,
+        tables: [`Vehicles`, `Rental_Agreements`, `Maintenance_Logs`, `Staff_Users`]
+      },
+      report: {
+        title: `Executive Analytics & Monthly Reporting`,
+        body: `The Branch Manager queries live utilisation %, active/overdue rentals, revenue totals, and maintenance expenses directly from centralized tables—eliminating manual end-of-month spreadsheet consolidation.`,
+        t1: `Branch Manager Dashboard renders real-time KPI cards, utilisation charts, and PDF/Excel export controls.`,
+        t2: `Application Logic Tier aggregates real-time SQL views across rentals, payments, and maintenance costs.`,
+        t3: `Read-optimised queries across normalized tables ensure sub-2-second response under normal load.`,
+        c12: `TLS 1.3 HTTPS · Exportable PDF/Excel Stream`,
+        c23: `Indexed Read Queries · RBAC Enforced`,
+        tables: [`Vehicles`, `Reservations`, `Rental_Agreements`, `Payments`, `Maintenance_Logs`]
+      }
+    };
+
+    var fleetVehicles = [];
+    (function initFleetData() {
+      var specs = [
+        { count: 20, cls: `Sedan`, rate: 140 },
+        { count: 15, cls: `MPV`, rate: 220 },
+        { count: 10, cls: `4WD`, rate: 280 }
+      ];
+      var statuses = [`available`, `available`, `rented`, `available`, `rented`, `due`, `available`, `rented`, `maint`];
+      var idx = 1;
+      for (var s = 0; s < specs.length; s++) {
+        for (var c = 0; c < specs[s].count; c++) {
+          var code = `V` + (idx < 10 ? `0` + idx : `` + idx);
+          var st = statuses[(idx - 1) % statuses.length];
+          var odo = 24000 + ((idx * 1730) % 48000);
+          var note = `Ready for check-out. Next service at ` + (Math.ceil(odo / 5000) * 5000).toLocaleString() + ` km.`;
+          if (st === `rented`) note = `Currently on rental. Return scheduled within rental period.`;
+          if (st === `due`) note = `Scheduled return today by 17:00 at Kuching Airport counter.`;
+          if (st === `maint`) note = `Flagged for scheduled 5,000 km servicing / inspection.`;
+          fleetVehicles.push({
+            id: code,
+            cls: specs[s].cls,
+            rate: specs[s].rate,
+            status: st,
+            odo: odo,
+            note: note
+          });
+          idx++;
+        }
+      }
+    })();
+
+    var currentFleetFilter = `all`;
+    var selectedVehicleId = `V01`;
+    var portalSelectedCar = `Sarawak 4WD Utility`;
+    var portalSelectedTotal = 840;
+    var failedLoginAttempts = 0;
+
+    /* =====================================================================
+       5.1 ARCHITECTURE EXPLORER
+       ===================================================================== */
+    function selectArchFlow(flowKey) {
+      var flow = archFlows[flowKey];
+      if (!flow) return;
+
+      var keys = [`booking`, `checkout`, `maint`, `report`];
+      for (var i = 0; i < keys.length; i++) {
+        var btn = document.getElementById(`arch-btn-` + keys[i]);
+        if (btn) {
+          if (keys[i] === flowKey) btn.classList.add(`is-active`);
+          else btn.classList.remove(`is-active`);
+        }
+      }
+
+      var t1 = document.getElementById(`tier-1-desc`);
+      var t2 = document.getElementById(`tier-2-desc`);
+      var t3 = document.getElementById(`tier-3-desc`);
+      var c12 = document.getElementById(`conn-1-2`);
+      var c23 = document.getElementById(`conn-2-3`);
+      var title = document.getElementById(`arch-trace-title`);
+      var body = document.getElementById(`arch-trace-body`);
+
+      if (t1) t1.textContent = flow.t1;
+      if (t2) t2.textContent = flow.t2;
+      if (t3) t3.textContent = flow.t3;
+      if (c12) c12.textContent = flow.c12;
+      if (c23) c23.textContent = flow.c23;
+      if (title) title.textContent = flow.title;
+      if (body) body.innerHTML = flow.body;
+
+      var pills = document.querySelectorAll(`#db-table-list .db-pill`);
+      for (var p = 0; p < pills.length; p++) {
+        var tbl = pills[p].getAttribute(`data-tbl`);
+        if (flow.tables.indexOf(tbl) !== -1) pills[p].classList.add(`is-active`);
+        else pills[p].classList.remove(`is-active`);
+      }
+    }
+
+    /* =====================================================================
+       5.1 ATOMIC LOCK DEMO
+       ===================================================================== */
+    function runAtomicLockDemo() {
+      var badge = document.getElementById(`lock-vehicle-badge`);
+      var chA = document.getElementById(`ch-a-status`);
+      var chB = document.getElementById(`ch-b-status`);
+      var resNotice = document.getElementById(`lock-result-notice`);
+      var resText = document.getElementById(`lock-result-text`);
+
+      if (badge) {
+        badge.className = `tag tag-blue`;
+        badge.textContent = `4WD-07 · Locked / Reserved`;
+      }
+      if (chA) chA.textContent = `COMMITTED (Tx #9041 acquired row lock first)`;
+      if (chB) chB.textContent = `BLOCKED (Dates 2–4 June unavailable — zero double booking)`;
+      if (resNotice) resNotice.className = `notice notice-success`;
+      if (resText) {
+        resText.textContent = `Atomic transaction committed Channel A (1–4 June) and immediately updated inventory across all channels, preventing Channel B from creating a conflicting Gawai Dayak booking.`;
+      }
+    }
+
+    function resetAtomicLockDemo() {
+      var badge = document.getElementById(`lock-vehicle-badge`);
+      var chA = document.getElementById(`ch-a-status`);
+      var chB = document.getElementById(`ch-b-status`);
+      var resNotice = document.getElementById(`lock-result-notice`);
+      var resText = document.getElementById(`lock-result-text`);
+
+      if (badge) {
+        badge.className = `tag tag-green`;
+        badge.textContent = `4WD-07 · Available`;
+      }
+      if (chA) chA.textContent = `Ready to submit reservation`;
+      if (chB) chB.textContent = `Ready to submit reservation`;
+      if (resNotice) resNotice.className = `notice notice-info`;
+      if (resText) {
+        resText.textContent = `Click “Simulate Concurrent Booking” to test atomic row-level transaction locking during the June Gawai Dayak peak.`;
+      }
+    }
+
+    /* =====================================================================
+       5.1 PRICING, DEPOSIT & PENALTY CALCULATOR (Dual-Input Safe)
+       ===================================================================== */
+    function syncDaysFromSlider(val) {
+      var num = document.getElementById(`calc-days-num`);
+      if (num) num.value = val;
+      updatePricingCalc();
+    }
+
+    function syncDaysFromNumber(val) {
+      var parsed = parseInt(val, 10);
+      if (isNaN(parsed) || parsed < 1) parsed = 1;
+      if (parsed > 30) parsed = 30;
+      var slider = document.getElementById(`calc-days-slider`);
+      if (slider) slider.value = parsed;
+      updatePricingCalc();
+    }
+
+    function updatePricingCalc() {
+      var clsEl = document.getElementById(`calc-class`);
+      var daysEl = document.getElementById(`calc-days-num`);
+      var lateEl = document.getElementById(`calc-late`);
+      var dmgEl = document.getElementById(`calc-damage`);
+      if (!clsEl || !daysEl || !lateEl || !dmgEl) return;
+
+      var rates = { sedan: 140, mpv: 220, '4wd': 280 };
+      var deposits = { sedan: 300, mpv: 500, '4wd': 700 };
+      var cls = clsEl.value;
+      var days = Math.max(1, Math.min(30, parseInt(daysEl.value, 10) || 1));
+      var lateHrs = Math.max(0, Math.min(24, parseInt(lateEl.value, 10) || 0));
+      var dmgFee = parseInt(dmgEl.value, 10) || 0;
+
+      var dailyRate = rates[cls] || 140;
+      var deposit = deposits[cls] || 300;
+      var baseRental = dailyRate * days;
+      var discount = days >= 7 ? Math.round(baseRental * 0.1) : 0;
+      var latePenalty = lateHrs * 25;
+      var totalPenalty = latePenalty + dmgFee;
+      var totalDue = baseRental - discount + deposit + totalPenalty;
+
+      var rateDesc = document.getElementById(`out-rate-desc`);
+      var outBase = document.getElementById(`out-base`);
+      var outDisc = document.getElementById(`out-discount`);
+      var outDep = document.getElementById(`out-deposit`);
+      var outPen = document.getElementById(`out-penalty`);
+      var outTot = document.getElementById(`out-total`);
+
+      if (rateDesc) rateDesc.textContent = days + ` day` + (days > 1 ? `s` : ``) + ` × RM ` + dailyRate;
+      if (outBase) outBase.textContent = `RM ` + baseRental.toFixed(2);
+      if (outDisc) outDisc.textContent = `− RM ` + discount.toFixed(2);
+      if (outDep) outDep.textContent = `RM ` + deposit.toFixed(2);
+      if (outPen) outPen.textContent = `RM ` + totalPenalty.toFixed(2);
+      if (outTot) outTot.textContent = `RM ` + totalDue.toFixed(2);
+    }
+
+    /* =====================================================================
+       5.2 PUBLIC CUSTOMER PORTAL PROTOTYPE
+       ===================================================================== */
+    function setPortalViewport(mode) {
+      var frame = document.getElementById(`portal-frame`);
+      var dBtn = document.getElementById(`vp-desktop-btn`);
+      var mBtn = document.getElementById(`vp-mobile-btn`);
+      if (!frame || !dBtn || !mBtn) return;
+
+      if (mode === `mobile`) {
+        frame.classList.add(`is-mobile`);
+        mBtn.className = `btn btn-compact btn-primary`;
+        dBtn.className = `btn btn-compact btn-secondary`;
+      } else {
+        frame.classList.remove(`is-mobile`);
+        dBtn.className = `btn btn-compact btn-primary`;
+        mBtn.className = `btn btn-compact btn-secondary`;
+      }
+    }
+
+    function goPortalStep(stepNum) {
+      for (var i = 1; i <= 5; i++) {
+        var panel = document.getElementById(`portal-panel-` + i);
+        var chip = document.getElementById(`pstep-` + i);
+        if (panel) panel.style.display = i === stepNum ? `grid` : `none`;
+        if (chip) {
+          chip.classList.remove(`is-current`, `is-done`);
+          if (i === stepNum) chip.classList.add(`is-current`);
+          else if (i < stepNum) chip.classList.add(`is-done`);
+        }
+      }
+    }
+
+    function selectPortalCar(name, total) {
+      portalSelectedCar = name;
+      portalSelectedTotal = total;
+      var sum = document.getElementById(`portal-selected-summary`);
+      if (sum) sum.textContent = `Selected: ` + portalSelectedCar + ` · 3 days (RM ` + portalSelectedTotal + `)`;
+      goPortalStep(3);
+    }
+
+    function validateDriverStep() {
+      var icEl = document.getElementById(`p-ic`);
+      var licEl = document.getElementById(`p-lic`);
+      var errEl = document.getElementById(`portal-val-msg`);
+      if (!icEl || !licEl || !errEl) return;
+
+      var icVal = icEl.value.trim();
+      var licVal = licEl.value.trim();
+      icEl.classList.remove(`is-error`);
+      licEl.classList.remove(`is-error`);
+
+      if (icVal.length < 6 || licVal.length < 5) {
+        if (icVal.length < 6) icEl.classList.add(`is-error`);
+        if (licVal.length < 5) licEl.classList.add(`is-error`);
+        errEl.style.display = `block`;
+        errEl.textContent = `Mandatory identity error: Enter a valid MyKad/Passport number (min 6 chars) and Driving Licence number (min 5 chars) to proceed.`;
+        return;
+      }
+      errEl.style.display = `none`;
+      goPortalStep(4);
+    }
+
+    /* =====================================================================
+       5.2 INTERNAL STAFF DASHBOARD & 45-VEHICLE FLEET GRID
+       ===================================================================== */
+    function switchStaffRole(role) {
+      var roles = [`counter`, `maint`, `manager`];
+      for (var i = 0; i < roles.length; i++) {
+        var r = roles[i];
+        var view = document.getElementById(`staff-view-` + r);
+        var tab = document.getElementById(`role-tab-` + r);
+        if (view) view.style.display = r === role ? `grid` : `none`;
+        if (tab) {
+          if (r === role) tab.classList.add(`is-active`);
+          else tab.classList.remove(`is-active`);
+        }
+      }
+      if (role === `maint`) renderMaintQueue();
+      if (role === `manager`) renderManagerStats();
+    }
+
+    function quickFillWalkin() {
+      var search = document.getElementById(`walkin-search`);
+      var lic = document.getElementById(`walkin-lic`);
+      var badge = document.getElementById(`walkin-timer-badge`);
+      if (search) search.value = `Aiman Hakim (910408-13-5119) — Returning`;
+      if (lic) lic.value = `D-7721904 · Verified (Exp 2028-09)`;
+      if (badge) {
+        badge.className = `tag tag-green`;
+        badge.textContent = `Auto-filled in 00:18 (< 3 min target)`;
+      }
+    }
+
+    function getStatusMeta(status) {
+      if (status === `available`) return { label: `Available`, cls: `status-available`, tag: `tag-green` };
+      if (status === `rented`) return { label: `Rented`, cls: `status-rented`, tag: `tag-blue` };
+      if (status === `due`) return { label: `Due Today`, cls: `status-due`, tag: `tag-amber` };
+      return { label: `Overdue / Maint.`, cls: `status-maint`, tag: `tag-red` };
+    }
+
+    function filterFleet(filter) {
+      currentFleetFilter = filter;
+      var btns = [`all`, `available`, `rented`, `due`, `maint`];
+      for (var i = 0; i < btns.length; i++) {
+        var b = document.getElementById(`flt-` + btns[i]);
+        if (b) b.className = btns[i] === filter ? `btn btn-compact btn-primary` : `btn btn-compact btn-secondary`;
+      }
+      renderFleetGrid();
+    }
+
+    function renderFleetGrid() {
+      var grid = document.getElementById(`fleet-grid`);
+      if (!grid) return;
+      grid.innerHTML = ``;
+
+      for (var i = 0; i < fleetVehicles.length; i++) {
+        var v = fleetVehicles[i];
+        if (currentFleetFilter !== `all` && v.status !== currentFleetFilter) continue;
+        var meta = getStatusMeta(v.status);
+
+        var tile = document.createElement(`button`);
+        tile.type = `button`;
+        tile.className = `vehicle-tile ` + meta.cls + (v.id === selectedVehicleId ? ` is-selected` : ``);
+        tile.setAttribute(`data-vid`, v.id);
+        tile.onclick = (function(vid) {
+          return function() { selectFleetVehicle(vid); };
+        })(v.id);
+
+        tile.innerHTML =
+          `<span class="v-id">` + v.id + `</span>` +
+          `<span class="v-type">` + v.cls + ` · RM ` + v.rate + `</span>` +
+          `<span class="v-status-text">` + meta.label + `</span>`;
+        grid.appendChild(tile);
+      }
+    }
+
+    function selectFleetVehicle(vid) {
+      selectedVehicleId = vid;
+      var found = null;
+      for (var i = 0; i < fleetVehicles.length; i++) {
+        if (fleetVehicles[i].id === vid) {
+          found = fleetVehicles[i];
+          break;
+        }
+      }
+      if (!found) return;
+
+      var meta = getStatusMeta(found.status);
+      var t = document.getElementById(`inspector-title`);
+      var b = document.getElementById(`inspector-badge`);
+      var o = document.getElementById(`inspector-odo`);
+      var n = document.getElementById(`inspector-note`);
+
+      if (t) t.textContent = found.id + ` · ` + found.cls + ` (RM ` + found.rate + `/day)`;
+      if (b) {
+        b.className = `tag ` + meta.tag;
+        b.textContent = meta.label;
+      }
+      if (o) o.textContent = found.odo.toLocaleString() + ` km`;
+      if (n) n.textContent = found.note;
+      renderFleetGrid();
+    }
+
+    function cycleSelectedVehicleStatus() {
+      var order = [`available`, `rented`, `due`, `maint`];
+      for (var i = 0; i < fleetVehicles.length; i++) {
+        if (fleetVehicles[i].id === selectedVehicleId) {
+          var nextIdx = (order.indexOf(fleetVehicles[i].status) + 1) % order.length;
+          fleetVehicles[i].status = order[nextIdx];
+          if (fleetVehicles[i].status === `available`) {
+            fleetVehicles[i].note = `Cleared and available for online or walk-in booking.`;
+          } else if (fleetVehicles[i].status === `rented`) {
+            fleetVehicles[i].note = `Checked out to verified customer.`;
+          } else if (fleetVehicles[i].status === `due`) {
+            fleetVehicles[i].note = `Due back today at Kuching Airport office.`;
+          } else {
+            fleetVehicles[i].note = `Marked Unavailable (Under Maintenance) by technician.`;
+          }
+          break;
+        }
+      }
+      selectFleetVehicle(selectedVehicleId);
+      renderMaintQueue();
+      renderManagerStats();
+    }
+
+    function renderMaintQueue() {
+      var tbody = document.getElementById(`maint-queue-body`);
+      if (!tbody) return;
+      tbody.innerHTML = ``;
+
+      var items = [];
+      for (var i = 0; i < fleetVehicles.length; i++) {
+        if (fleetVehicles[i].status === `maint`) items.push(fleetVehicles[i]);
+      }
+
+      if (items.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5">All 45 vehicles have cleared maintenance checks.</td></tr>`;
+        return;
+      }
+
+      for (var j = 0; j < items.length; j++) {
+        var v = items[j];
+        var tr = document.createElement(`tr`);
+        tr.innerHTML =
+          `<td><strong>` + v.id + `</strong> (` + v.cls + `)</td>` +
+          `<td>5,000 km service threshold reached</td>` +
+          `<td class="num-col">` + v.odo.toLocaleString() + `</td>` +
+          `<td><span class="tag tag-red">Unavailable (Under Maint.)</span></td>` +
+          `<td><button type="button" class="btn btn-secondary btn-compact" onclick="completeVehicleMaint('` + v.id + `')">Complete &amp; Mark Available</button></td>`;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function completeVehicleMaint(vid) {
+      for (var i = 0; i < fleetVehicles.length; i++) {
+        if (fleetVehicles[i].id === vid) {
+          fleetVehicles[i].status = `available`;
+          fleetVehicles[i].note = `Servicing logged; returned to Available pool.`;
+          break;
+        }
+      }
+      renderMaintQueue();
+      renderFleetGrid();
+      renderManagerStats();
+      if (selectedVehicleId === vid) selectFleetVehicle(vid);
+    }
+
+    function renderManagerStats() {
+      var counts = { available: 0, rented: 0, due: 0, maint: 0 };
+      for (var i = 0; i < fleetVehicles.length; i++) {
+        counts[fleetVehicles[i].status]++;
+      }
+      var active = counts.rented + counts.due;
+      var utilPct = Math.round((active / fleetVehicles.length) * 100);
+
+      var pctEl = document.getElementById(`mgr-util-pct`);
+      var actEl = document.getElementById(`mgr-active-cnt`);
+      var mntEl = document.getElementById(`mgr-maint-cnt`);
+      var barsEl = document.getElementById(`mgr-bars`);
+
+      if (pctEl) pctEl.textContent = utilPct + `%`;
+      if (actEl) actEl.textContent = `` + active;
+      if (mntEl) mntEl.textContent = `` + counts.maint;
+      if (barsEl) {
+        var rows = [
+          { name: `Available`, cnt: counts.available, cls: `is-series-3` },
+          { name: `Rented`, cnt: counts.rented, cls: `` },
+          { name: `Due Today`, cnt: counts.due, cls: `is-series-2` },
+          { name: `Maint./Overdue`, cnt: counts.maint, cls: `is-series-2` }
+        ];
+        barsEl.innerHTML = ``;
+        for (var r = 0; r < rows.length; r++) {
+          var w = Math.round((rows[r].cnt / 45) * 100);
+          var div = document.createElement(`div`);
+          div.className = `bar-row`;
+          div.innerHTML =
+            `<span class="mono-label">` + rows[r].name + `</span>` +
+            `<div class="bar-track"><div class="bar-fill ` + rows[r].cls + `" style="width:` + w + `%;"></div></div>` +
+            `<span class="calc-num" style="text-align:right;">` + rows[r].cnt + ` / 45</span>`;
+          barsEl.appendChild(div);
+        }
+      }
+    }
+
+    function simulateReportExport() {
+      var msg = document.getElementById(`mgr-export-msg`);
+      if (msg) msg.style.display = `flex`;
+    }
+
+    /* =====================================================================
+       5.3 SECURITY CONTROLS (PASSWORD + LOCKOUT + RBAC)
+       ===================================================================== */
+    function evaluatePassword(val) {
+      var checks = [
+        { id: `pwr-len`, pass: val.length >= 10 },
+        { id: `pwr-upper`, pass: /[A-Z]/.test(val) },
+        { id: `pwr-lower`, pass: /[a-z]/.test(val) },
+        { id: `pwr-num`, pass: /[0-9]/.test(val) },
+        { id: `pwr-sym`, pass: /[^A-Za-z0-9]/.test(val) }
+      ];
+      for (var i = 0; i < checks.length; i++) {
+        var el = document.getElementById(checks[i].id);
+        if (el) {
+          if (checks[i].pass) el.classList.add(`is-pass`);
+          else el.classList.remove(`is-pass`);
+        }
+      }
+    }
+
+    function simulateFailedLogin() {
+      if (failedLoginAttempts < 5) failedLoginAttempts++;
+      var cntEl = document.getElementById(`fail-count`);
+      var btnEl = document.getElementById(`btn-fail-login`);
+      var noticeEl = document.getElementById(`lockout-notice`);
+      var textEl = document.getElementById(`lockout-text`);
+
+      if (cntEl) cntEl.textContent = `` + failedLoginAttempts;
+      if (failedLoginAttempts >= 5) {
+        if (btnEl) btnEl.disabled = true;
+        if (noticeEl) noticeEl.className = `notice notice-error`;
+        if (textEl) {
+          textEl.textContent = `Account locked after 5 failed authentication attempts. Administrative unlock or verified password reset required.`;
+        }
+      } else {
+        if (noticeEl) noticeEl.className = `notice notice-warning`;
+        if (textEl) {
+          textEl.textContent = `Failed attempt ` + failedLoginAttempts + ` of 5 logged. Account locks automatically at 5 failures.`;
+        }
+      }
+    }
+
+    function resetFailedLogin() {
+      failedLoginAttempts = 0;
+      var cntEl = document.getElementById(`fail-count`);
+      var btnEl = document.getElementById(`btn-fail-login`);
+      var noticeEl = document.getElementById(`lockout-notice`);
+      var textEl = document.getElementById(`lockout-text`);
+
+      if (cntEl) cntEl.textContent = `0`;
+      if (btnEl) btnEl.disabled = false;
+      if (noticeEl) noticeEl.className = `notice notice-info`;
+      if (textEl) textEl.textContent = `Account active. Salted Argon2/bcrypt verification permits login.`;
+    }
+
+    function highlightRbacRole(roleName) {
+      var rows = document.querySelectorAll(`#rbac-table tbody tr`);
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i].getAttribute(`data-role`);
+        if (roleName !== `all` && r === roleName) rows[i].classList.add(`is-highlighted-row`);
+        else rows[i].classList.remove(`is-highlighted-row`);
+      }
+    }
+
+    /* =====================================================================
+       INITIALIZE ON LOAD
+       ===================================================================== */
+    document.addEventListener(`DOMContentLoaded`, function() {
+      if (typeof lucide !== `undefined` && lucide.createIcons) {
+        lucide.createIcons();
+      }
+      selectArchFlow(`booking`);
+      updatePricingCalc();
+      renderFleetGrid();
+      selectFleetVehicle(`V01`);
+      evaluatePassword(`Kuching#2026`);
+    });
+  </script>
+</body>
+</html>
